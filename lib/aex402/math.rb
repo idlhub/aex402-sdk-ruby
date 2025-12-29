@@ -29,11 +29,17 @@ module AeX402
       # @param amp [Integer] Amplification coefficient
       # @return [Integer, nil] Invariant D or nil if failed to converge
       def calc_d(x, y, amp)
+        # Guard against division by zero
+        return 0 if x.zero? || y.zero?
+
         s = x + y
         return 0 if s.zero?
 
         d = s
         ann = amp * 4 # A * n^n where n=2
+
+        # Guard against zero amp
+        return nil if ann.zero?
 
         AeX402::NEWTON_ITERATIONS.times do
           # d_p = d^3 / (4 * x * y)
@@ -45,6 +51,7 @@ module AeX402
           # d = (ann * s + d_p * 2) * d / ((ann - 1) * d + 3 * d_p)
           num = (ann * s + d_p * 2) * d
           denom = (ann - 1) * d + d_p * 3
+          return nil if denom.zero?
           d = num / denom
 
           # Check convergence
@@ -63,7 +70,13 @@ module AeX402
       # @param amp [Integer] Amplification coefficient
       # @return [Integer, nil] New balance of output token or nil if failed
       def calc_y(x_new, d, amp)
+        # Guard against division by zero
+        return nil if x_new.zero?
+
         ann = amp * 4
+
+        # Guard against zero amp
+        return nil if ann.zero?
 
         # c = d^3 / (4 * x_new * ann)
         c = d * d / (x_new * 2)
@@ -80,6 +93,7 @@ module AeX402
           # y = (y^2 + c) / (2y + b - d)
           num = y * y + c
           denom = y * 2 + b - d
+          return nil if denom.zero?
           y = num / denom
 
           # Check convergence
